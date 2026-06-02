@@ -1,0 +1,112 @@
+{% extends 'layout.html' %}
+{% block content %}
+<div class="py-5">
+  <div class="container">
+    
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+      <div>
+        <h1 class="fw-bold text-dark mb-0">YarnQuest Logistics Portal</h1>
+        <p class="text-muted mb-0">Fulfillment Pipeline Management Dashboard</p>
+      </div>
+      <span class="badge bg-dark px-3 py-2 rounded-pill shadow-sm">System Operator Active</span>
+    </div>
+
+    {% if not orders %}
+      <div class="alert alert-info shadow-sm rounded-4 text-center py-5">
+        <i class="bi bi-inboxes text-muted fs-1 d-block mb-3"></i>
+        <h4 class="fw-bold">No tracking records found</h4>
+        <p class="text-muted mb-0">Completed M-PESA checkouts will automatically register fulfillment pipelines here.</p>
+      </div>
+    {% else %}
+      <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead class="table-dark">
+              <tr>
+                <th class="ps-4 py-3">Order ID</th>
+                <th class="py-3">Customer Reference</th>
+                <th class="py-3">Item Specs</th>
+                <th class="py-3">Payment Status</th>
+                <th class="py-3">Logistics Tracking State</th>
+                <th class="pe-4 py-3 text-end">Pipeline Update Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for order in orders %}
+              <tr class="border-bottom-0">
+                <td class="ps-4 font-monospace fw-bold text-primary">#YQ-{{ order.order_id }}</td>
+                <td>
+                  <div class="fw-bold text-dark">{{ order.customer_name }}</div>
+                  <small class="text-muted d-block">ID Context: Order-{{ order.order_id }}</small>
+                </td>
+                <td>
+                  <span class="d-block text-dark fw-semibold">{{ order.item_name }}</span>
+                  <small class="text-muted">Value: KES {{ "{:,.2f}".format(order.amount) }}</small>
+                </td>
+                <td>
+                  {% if order.payment_status == 'completed' %}
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill">Paid</span>
+                  {% else %}
+                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1 rounded-pill">{{ order.payment_status }}</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if order.delivery_status == 'pending' %}
+                    <span class="badge bg-warning text-dark px-2 py-1 rounded">Awaiting Processing</span>
+                  {% elif order.delivery_status == 'packed' %}
+                    <span class="badge bg-info text-white px-2 py-1 rounded">Packed / Ready</span>
+                  {% elif order.delivery_status == 'in_transit' %}
+                    <span class="badge bg-primary text-white px-2 py-1 rounded">In Transit</span>
+                  {% elif order.delivery_status == 'delivered' %}
+                    <span class="badge bg-success text-white px-2 py-1 rounded">Handed Over</span>
+                  {% endif %}
+                </td>
+                <td class="pe-4 text-end">
+                  <form action="{{ url_for('update_order_logistics', order_id=order.order_id) }}" method="POST" class="d-inline-flex gap-2 justify-content-end align-items-center w-100">
+                    
+                    <input type="text" name="tracking_number" class="form-control form-control-sm border-secondary-subtle rounded-2 shadow-sm font-monospace" 
+                           style="max-width: 130px;" placeholder="Tracking ID" value="{{ order.tracking_number or '' }}">
+                    
+                    <select name="delivery_status" class="form-select form-select-sm border-secondary-subtle rounded-2 shadow-sm" style="max-width: 110px;">
+                      <option value="pending" {% if order.delivery_status == 'pending' %}selected{% endif %}>Pending</option>
+                      <option value="packed" {% if order.delivery_status == 'packed' %}selected{% endif %}>Packed</option>
+                      <option value="in_transit" {% if order.delivery_status == 'in_transit' %}selected{% endif %}>In Transit</option>
+                      <option value="delivered" {% if order.delivery_status == 'delivered' %}selected{% endif %}>Delivered</option>
+                    </select>
+
+                    <button class="btn btn-sm btn-outline-secondary rounded-2" type="button" data-bs-toggle="collapse" data-bs-target="#courierDetails{{ order.order_id }}" aria-expanded="false" title="Edit Rider & Provider info">
+                      <i class="bi bi-truck"></i>
+                    </button>
+                    
+                    <button type="submit" class="btn btn-sm btn-dark rounded-2 shadow-sm px-2">Update</button>
+                </td>
+              </tr>
+
+              <tr class="table-light collapse" id="courierDetails{{ order.order_id }}">
+                <td colspan="6" class="p-3 border-bottom">
+                  <div class="row g-3 px-3 align-items-center">
+                    <div class="col-md-4">
+                      <label class="form-label small fw-bold text-secondary mb-1">Shipping Provider</label>
+                      <input type="text" name="shipping_provider" class="form-control form-control-sm rounded-2" placeholder="e.g. Fargo Courier, G4S" value="{{ order.shipping_provider or '' }}">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label small fw-bold text-secondary mb-1">Assigned Rider/Driver</label>
+                      <input type="text" name="assigned_rider" class="form-control form-control-sm rounded-2" placeholder="Driver Name" value="{{ order.assigned_rider or '' }}">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label small fw-bold text-secondary mb-1">Rider Contact Number</label>
+                      <input type="text" name="rider_contact" class="form-control form-control-sm rounded-2" placeholder="e.g. +254 712 345 678" value="{{ order.rider_contact or '' }}">
+                    </div>
+                  </div>
+                  </form> </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}
